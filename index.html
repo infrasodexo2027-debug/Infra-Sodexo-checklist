@@ -32,8 +32,11 @@ main{max-width:860px;margin:0 auto;padding:14px}
 .card{position:relative}.card.click{cursor:pointer}
 .atz{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:12px;border-radius:8px;padding:3px 8px;margin-bottom:6px;width:fit-content;background:#EEF2F7;color:#44546A;border:1px solid #D5DEE8}
 .atz small{font-size:11px;opacity:.85}.atz b{font-size:13px}.atz em{font-style:normal;font-weight:700}
+.atz .trt{flex-basis:100%;margin:2px 0 0;font-size:12px;font-weight:400;color:inherit;text-align:left;line-height:1.3}.atz .trt i{font-style:normal;font-weight:700}.atz .nx{font-weight:600;opacity:.9}
+.tl .trl{background:#F3F7FF;border:1px solid #D5E2FA;border-radius:10px;padding:8px 10px;margin-left:-4px}
 .atz.ok{background:#DDF5E8;color:#127a43;border-color:#9fd8b8}.atz.wa{background:#FFF1D6;color:#8a5a00;border-color:#f0cf8a}.atz.bad{background:#FFE3E3;color:#b42323;border-color:#f2a9a9}
-@media(min-width:1100px){.atz{position:absolute;left:calc(100% + 10px);top:0;width:94px;flex-direction:column;align-items:center;gap:1px;text-align:center;padding:8px 6px;border-radius:12px;margin:0;box-shadow:0 2px 6px rgba(8,37,79,.12)}.atz b{font-size:17px}.atz small{font-size:10px}}.card.click:hover{border-color:var(--az)}
+@media(min-width:1100px){.atz .trt{display:none}.atz{position:absolute;left:calc(100% + 10px);top:0;width:94px;flex-direction:column;align-items:center;gap:1px;text-align:center;padding:8px 6px;border-radius:12px;margin:0;box-shadow:0 2px 6px rgba(8,37,79,.12)}.atz b{font-size:17px}.atz small{font-size:10px}}
+@media(min-width:1330px){.atz{width:190px;align-items:flex-start;text-align:left;padding:8px 10px}.atz .trt{display:block}}.card.click:hover{border-color:var(--az)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
 .mut{color:var(--mut);font-size:13px}
 .tag{background:#E6EEFA;color:var(--az);border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600}
@@ -160,6 +163,10 @@ async function save(msg,soft){const c=S.cur;c.upd=Date.now();if(msg)c.hist.unshi
   try{await DB.set('chamado:'+c.id,c);await DB.set('resumo:'+c.id,resumo(c));toast('Salvo ✓')}catch(e){toast('⚠ Erro ao salvar')}
   const y=scrollY;if(soft)soft();else render();scrollTo(0,y)}
 
+async function addTrat(){const c=S.cur,g=id=>(document.getElementById(id)||{}).value||'',txt=g('tr_txt').trim();
+  if(txt.length<3){toast('Escreva a tratativa antes de registrar');const e=document.getElementById('tr_txt');if(e)e.focus();return}
+  c.hist.unshift({ts:Date.now(),quem:quem(),txt,tr:1,cont:g('tr_cont'),prox:g('tr_prox').trim(),prazo:g('tr_dt')});
+  await save('');S.tab='hist'}
 /* ---------- Ações do checklist ---------- */
 const item=id=>S.cur.itens.find(i=>i.id===id);
 function setS(id,s){const i=item(id);i.s=i.s===s?'p':s;save(`"${i.t}" → ${ST[i.s]}`)}
@@ -219,13 +226,20 @@ function vChk(){const c=S.cur,gs=[...new Set(c.itens.map(i=>i.g))];
   const topo=`<div class="card"><div class="row"><b style="font-size:17px">#${esc(c.num)} · ${esc(c.unidade)}</b><span class="tag">${esc(c.tipo)}</span></div>
   <div class="mut">${esc(c.fornecedor)} · ${esc(c.cidade)}/${esc(c.uf)} · ${esc(c.data.split('-').reverse().join('/'))}</div>
   <div class="mut">Inauguração: <b>${c.insp?dm(c.insp):'não informada'}</b> ${dbadge(c)} · Analista: <b>${esc(c.analistaNome||c.analista||'—')}</b></div>
-  <div class="row" style="margin-top:6px"><b style="font-size:22px;color:var(--az)">${pct(c)}%</b><span class="mut">concluído · última atualização ${fmt(c.upd)}</span></div><div class="bar"><i style="width:${pct(c)}%"></i></div>
+  <div class="row" style="margin-top:6px"><b style="font-size:22px;color:var(--az)">${pct(c)}%</b><span class="mut">concluído · última atualização da equipe ${ultAtz(c)?fmt(ultAtz(c)):'— sem registro'}</span></div><div class="bar"><i style="width:${pct(c)}%"></i></div>
   ${(FORN||isF())?'<p class="mut" style="margin-bottom:0">💾 Tudo é salvo automaticamente. Você pode fechar e voltar depois para continuar de onde parou.</p><div class="row" style="margin-top:10px"><button class="sec" onclick="book()">📄 Exportar PDF</button></div>':'<div class="row" style="margin-top:12px"><button class="pri" onclick="link()">🔗 Copiar link para o fornecedor</button><button class="sec" onclick="expZip()">📥 Fotos (ZIP)</button><button class="sec" onclick="book()">📄 Book (PDF)</button>'+(FS_OK?'<button class="sec" onclick="salvaChamadoPasta()">💾 Salvar na pasta</button>':'')+(can('del')?'<button class="del" id="btnDel" onclick="excluir()">Excluir</button>':'')+'</div>'}</div>
   ${edCard(c)}<div class="tabs"><button class="${S.tab==='doc'?'on':''}" onclick="S.tab='doc';render()">Documentação <span id="dtab">(${dnorm(c).filter(d=>d.apr).length}/${dnorm(c).length})</span></button><button class="${S.tab==='chk'?'on':''}" onclick="S.tab='chk';render()">Checklist</button><button class="${S.tab==='res'?'on':''}" onclick="S.tab='res';render()">Resumo</button><button class="${S.tab==='hist'?'on':''}" onclick="S.tab='hist';render()">Histórico (${c.hist.length})</button>${forn_()?'':`<button class="${S.tab==='ams'?'on':''}" onclick="S.tab='ams';render()">Pesquisa AMS</button>`}</div>`;
   if(S.tab==='doc')return topo+vDoc(c);
   if(S.tab==='ams'&&!forn_())return topo+vAms(c);
   if(S.tab==='res')return topo+vRes(c);
-  if(S.tab==='hist')return topo+`<div class="card"><div class="tl">${c.hist.map(h=>`<div><b>${esc(h.txt)}</b><br><small>${esc(h.quem)} · ${fmt(h.ts)}</small></div>`).join('')||'<span class="mut">Sem registros.</span>'}</div></div>`;
+  if(S.tab==='hist')return topo+(FORN||isF()?'':`<div class="card" id="trf"><b>📝 Registrar tratativa</b><div class="mut" style="margin-bottom:6px">Anote o que foi feito agora neste chamado. Isso atualiza o quadradinho de última atualização na lista e no painel.</div>
+   <label class="f">O que foi tratado</label><textarea id="tr_txt" rows="3" placeholder="Ex.: Liguei para o fornecedor, instalação confirmada para 02/01 às 9h."></textarea>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+    <div><label class="f">Contato com</label><select id="tr_cont"><option>Fornecedor</option><option>Cliente / Sodexo</option><option>Solicitante</option><option>Equipe interna</option><option>Sem contato (acompanhamento)</option></select></div>
+    <div><label class="f">Próxima ação (opcional)</label><input id="tr_prox" placeholder="Ex.: cobrar book"></div>
+    <div><label class="f">Retorno previsto (opcional)</label><input type="date" id="tr_dt"></div></div>
+   <div class="row" style="margin-top:10px"><button class="lar" onclick="addTrat()">＋ Registrar tratativa</button></div></div>`)
+  +`<div class="card"><div class="tl">${c.hist.map(h=>h.tr?`<div class="trl"><b>📝 ${esc(h.txt)}</b>${h.cont||h.prox?`<div class="mut" style="margin:2px 0 0">${h.cont?'Contato: '+esc(h.cont):''}${h.cont&&h.prox?' · ':''}${h.prox?'➡ Próxima ação: '+esc(h.prox)+(h.prazo?' ('+dm(h.prazo)+')':''):''}</div>`:''}<small>${esc(h.quem)} · ${fmt(h.ts)}</small></div>`:`<div><b>${esc(h.txt)}</b><br><small>${esc(h.quem)} · ${fmt(h.ts)}</small></div>`).join('')||'<span class="mut">Sem registros.</span>'}</div></div>`;
   return topo+gs.map(g=>`<h2 class="g">${esc(g)}</h2>`+c.itens.filter(i=>i.g===g).map(i=>`<div class="it s-${i.s}"><b class="t">${esc(i.t)}</b>${i.d?`<small class="d">${esc(i.d)}</small>`:''}
    ${i.ref?`<div class="ref"><img src="${i.ref}" onclick="zoom(this.src)"><span>📌 Exemplo padrão: faça igual a esta foto</span></div>`:''}
    <div class="btns"><button class="ok ${i.s==='ok'?'on':''}" onclick="setS('${i.id}','ok')">✔ Feito</button><button class="nok ${i.s==='nok'?'on':''}" onclick="setS('${i.id}','nok')">⚠ Problema</button><button class="na ${i.s==='na'?'on':''}" onclick="setS('${i.id}','na')">N/A</button></div>
@@ -516,21 +530,24 @@ function amsStrip(L){const l=L.filter(c=>c.ams&&(c.ams.envio||c.ams.resp));if(!l
 /* ---------- Tempo / status ---------- */
 // Resumos criados por versões anteriores não têm Status/SLA/infra: refaz a partir do chamado completo (uma única vez por chamado)
 async function carregaLista(){const l=await DB.list('resumo:');
-  for(let i=0;i<l.length;i++)if(l[i].statusPlan===undefined||l[i].atz===undefined||(l[i].ams&&l[i].ams.resp&&!l[i].ams.n)){try{const c=await DB.get('chamado:'+l[i].id);if(c){l[i]=resumo(c);await DB.set('resumo:'+c.id,l[i])}else l[i]={...l[i],statusPlan:''}}catch(e){l[i]={...l[i],statusPlan:''}}}
+  for(let i=0;i<l.length;i++)if(l[i].statusPlan===undefined||l[i].atz===undefined||l[i].trs===undefined||(l[i].ams&&l[i].ams.resp&&!l[i].ams.n)){try{const c=await DB.get('chamado:'+l[i].id);if(c){l[i]=resumo(c);await DB.set('resumo:'+c.id,l[i])}else l[i]={...l[i],statusPlan:''}}catch(e){l[i]={...l[i],statusPlan:''}}}
   S.list=l.filter(meu);S.at=new Date()}
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dm=d=>String(d).split('-').reverse().join('/');
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':fmt(t)};
 const SL={exec:'Em execução hoje',ag:'Agendado',pausa:'Em andamento',late:'Atrasado',done:'Concluído'};
-function resumo(c){return{id:c.id,num:c.num,unidade:c.unidade,fornecedor:c.fornecedor,fornId:c.fornId,cidade:c.cidade,uf:c.uf,tipo:c.tipo,data:c.data,agenda:c.agenda||c.data,upd:c.upd,pct:pct(c),insp:c.insp||'',infra:c.infra||'',sla:c.sla||'',statusPlan:c.statusPlan||'',atz:ultAtz(c),bk:c.bookPasta||0,ams:amsRes(c),analista:c.analista||'',analistaNome:c.analistaNome||'',hist:c.hist.slice(0,10)}}
+function resumo(c){return{id:c.id,num:c.num,unidade:c.unidade,fornecedor:c.fornecedor,fornId:c.fornId,cidade:c.cidade,uf:c.uf,tipo:c.tipo,data:c.data,agenda:c.agenda||c.data,upd:c.upd,pct:pct(c),insp:c.insp||'',infra:c.infra||'',sla:c.sla||'',statusPlan:c.statusPlan||'',atz:ultAtz(c),trs:trList(c),bk:c.bookPasta||0,ams:amsRes(c),analista:c.analista||'',analistaNome:c.analistaNome||'',hist:c.hist.slice(0,10)}}
 /* Última atualização feita pela EQUIPE (ignora importação da planilha e respostas da pesquisa online) */
 const ATZ_IGN=/^(Planilha|Pesquisa online)/;
+const trList=c=>(c.hist||[]).filter(h=>h.tr).slice(0,3).map(h=>({ts:h.ts,quem:h.quem,txt:String(h.txt||'').slice(0,300),prox:h.prox||'',prazo:h.prazo||'',cont:h.cont||''}));
 const ultAtz=c=>{const h=(c.hist||[]).find(x=>!ATZ_IGN.test(x.quem||'')&&x.txt!=='Chamado criado');return h?h.ts:0};
 function atzBox(r){const t=r.atz!==undefined?r.atz:ultAtz(r),n=nrm(r.statusPlan||''),enc=r.pct>=100||/concluid|cancelad|improdutiv/.test(n);
   if(!t)return `<div class="atz ${enc?'off':'bad'}" title="Nenhuma atualização da equipe neste chamado"><small>Últ. atualização</small><b>—</b><em>${enc?'encerrado':'sem registro'}</em></div>`;
   const d=new Date(t),d0=new Date().setHours(0,0,0,0),dias=Math.round((d0-new Date(t).setHours(0,0,0,0))/864e5),
     cls=enc?'off':dias<=0?'ok':dias===1?'wa':'bad',lb=dias<=0?'hoje':dias===1?'ontem':'há '+dias+' dias';
-  return `<div class="atz ${cls}" title="Última atualização feita pela equipe neste chamado: ${esc(fmt(t))}"><small>Últ. atualização</small><b>${p2(d.getDate())}/${p2(d.getMonth()+1)}</b><span>${p2(d.getHours())}:${p2(d.getMinutes())}</span><em>${lb}</em></div>`}
+  const trs=r.trs||[],t0=trs[0],ttl='Última atualização feita pela equipe: '+fmt(t)+(trs.length?'\n\nÚltimas tratativas:\n'+trs.map(x=>'• '+fmt(x.ts)+' · '+String(x.quem).split(' (')[0]+': '+x.txt+(x.prox?' → '+x.prox:'')).join('\n'):'');
+  const txt=t0?`<p class="trt"><i>${esc(String(t0.quem).split(' (')[0])}:</i> ${esc(t0.txt.length>120?t0.txt.slice(0,120)+'…':t0.txt)}${t0.prox?`<br><span class="nx">➡ ${esc(t0.prox)}${t0.prazo?' · '+dm(t0.prazo):''}</span>`:''}</p>`:'';
+  return `<div class="atz ${cls}" title="${esc(ttl)}"><small>Últ. atualização</small><b>${p2(d.getDate())}/${p2(d.getMonth()+1)}</b><span>${p2(d.getHours())}:${p2(d.getMinutes())}</span><em>${lb}</em>${txt}</div>`}
 const atv=r=>{const t0=new Date().setHours(0,0,0,0);return r.hist.some(h=>h.ts>=t0&&h.txt!=='Chamado criado')};
 function stat(r){const a=r.agenda||r.data;if(r.pct>=100)return'done';if(atv(r))return'exec';return a<hoje()?'late':(r.pct>0?'pausa':'ag')}
 const chip=c=>{if(pct(c)>=100)return'<span class="st st-done">Concluído</span>';const s=c.statusPlan;if(!s)return `<span class="st st-${stat(c)}">${SL[stat(c)]}</span>`;const n=nrm(s);
@@ -630,7 +647,7 @@ function vRes(c){const k=cont(c),gs=[...new Set(c.itens.map(i=>i.g))],nf=c.itens
   ${prob.length?`<div class="card"><b style="color:var(--no)">⚠ Itens com problema</b>${prob.map(i=>`<div style="margin-top:8px">• ${esc(i.t)}${i.obs?` — <span class="mut">${esc(i.obs)}</span>`:''}</div>`).join('')}</div>`:''}
   <div class="card"><b>Últimas atualizações</b><div class="tl" style="margin-top:10px">${c.hist.slice(0,8).map(h=>`<div>${esc(h.txt)}<br><small>${esc(h.quem)} · ${fmt(h.ts)}</small></div>`).join('')||'<span class="mut">Sem registros.</span>'}</div></div>`}
 const resumoPdf=c=>{const k=cont(c);return `<h2>Resumo da execução</h2><div class="it"><b>Feitos:</b> ${k.ok} · <b>Com problema:</b> ${k.nok} · <b>Pendentes:</b> ${k.p} · <b>N/A:</b> ${k.na} · <b>Total:</b> ${c.itens.length}</div>`+[...new Set(c.itens.map(i=>i.g))].map(g=>{const l=c.itens.filter(i=>i.g===g),d=l.filter(i=>i.s==='ok'||i.s==='na').length;return `<div class="it"><b>${esc(g)}</b><span class="stt">${d}/${l.length}</span></div>`}).join('')};
-const histPdf=c=>`<h2>Histórico de andamento</h2>`+c.hist.slice(0,60).map(h=>`<div class="it" style="padding:6px 10px"><b style="font-weight:600">${esc(h.txt)}</b><div class="obs">${esc(h.quem)} · ${fmt(h.ts)}</div></div>`).join('');
+const histPdf=c=>`<h2>Histórico de andamento</h2>`+c.hist.filter(h=>!h.tr).slice(0,60).map(h=>`<div class="it" style="padding:6px 10px"><b style="font-weight:600">${esc(h.txt)}</b><div class="obs">${esc(h.quem)} · ${fmt(h.ts)}</div></div>`).join('');
 
 /* ---------- Fornecedores (admin/gerente) ---------- */
 function vForn(){return `<div class="card"><h3 style="margin-top:0;color:var(--azd)">Novo fornecedor</h3><div class="grid"><div><label class="f">Nome</label><input id="f_n"></div><div><label class="f">Contato (opcional)</label><input id="f_c" placeholder="e-mail ou telefone"></div></div><button class="pri" style="margin-top:14px" onclick="addForn()">Cadastrar</button></div>`+
