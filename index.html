@@ -296,7 +296,6 @@ function parsePlan(rows){
     const status=g(r,cS),ns=nrm(status);
     const b={num,status,sla:g(r,c.sla),infra:c.inf<0?'':xlDate(r[c.inf]),insp:c.ins<0?'':xlDate(r[c.ins]),ana:g(r,c.ana),forn:g(r,c.forn)};
     all.push(b);
-    if(EXC.some(x=>ns.includes(x))){const k=status||'(vazio)';excl[k]=(excl[k]||0)+1;continue}
     recs.push({...b,tipo:g(r,c.tipo),cl:g(r,c.cl),unidade:g(r,c.nome)||g(r,c.cl)||('Chamado '+num),cidade:g(r,c.cid),uf:g(r,c.uf),solic:g(r,c.sol),receb:c.rec<0?'':xlDate(r[c.rec])});
   }
   return{recs,all,excl,semNum,mapa};
@@ -354,12 +353,12 @@ function impCard(){const r=S.imp;if(!r)return'';
   const ex=Object.entries(r.excl).map(([k,v])=>esc(k)+': '+v).join(' · ')||'nenhum',tp=Object.entries(r.tipos).map(([k,v])=>esc(k)+' ('+v+')').join(', ');
   return `<div class="card" style="border-left:6px solid var(--ok)"><div class="row"><b>📥 Importação concluída · aba "${esc(r.aba)}"</b><span class="sp"></span><button class="sec" onclick="S.imp=null;render()">Fechar</button></div>
   <div style="margin-top:6px"><b style="color:var(--ok);font-size:18px">${r.novos}</b> novo(s) chamado(s) criado(s) · <b>${r.atualizados}</b> atualizado(s) (status, SLA, infra, inauguração) · ${r.jaExistiam} já existia(m) e não foram duplicados</div>
-  <div class="mut">Ignorados pelo status da planilha → ${ex}${r.semNum?` · ${r.semNum} linha(s) sem nº de chamado`:''}</div>
+  <div class="mut">Cada linha da planilha com nº de chamado vira um chamado (todos os status entram para o histórico)${r.semNum?` · ${r.semNum} linha(s) sem nº de chamado ignorada(s)`:''}</div>
   ${tp?`<div class="mut">⚠ Tipos sem modelo equivalente (usado "Demanda avulsa"): ${tp}</div>`:''}
   <div class="mut" style="margin-top:6px">Colunas lidas: ${Object.entries(r.mapa).map(([k,v])=>k+' → '+esc(v)).join(' · ')}</div></div>`}
 
 /* ---------- Dados do chamado (fornecedor, analista, inauguração) ---------- */
-const STATUS_PLAN=['Agendado','Em Atendimento','Pendente Cliente','Pendente Equipamento','Pendente Orçamento','Pendente técnico','Aguardando Aprovação'];
+const STATUS_PLAN=['Agendado','Em Atendimento','Pendente Cliente','Pendente Equipamento','Pendente Orçamento','Pendente técnico','Aguardando Aprovação','Pendente Book','Aguardando aprovação de book','Concluído','Improdutivo','Cancelado'];
 const SLA_OPC=['Dentro do SLA','Atenção','Crítico','Atrasado'];
 const opSel=(id,l,sel,vazio)=>`<select id="${id}">${vazio?`<option value="">${vazio}</option>`:''}${[...new Set([...l,...(sel&&!l.includes(sel)?[sel]:[])])].map(v=>`<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
 function edCard(c){if(forn_())return'';
