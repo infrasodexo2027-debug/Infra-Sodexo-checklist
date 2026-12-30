@@ -193,7 +193,7 @@ async function go(v){S.view=v;if(v==='list'||v==='dash'){await carregaLista()}if
 function vList(){const ab=S.list.length,ok=S.list.filter(c=>pct(c)===100).length;
   const l=S.list.filter(c=>(c.num+c.unidade+c.fornecedor+c.cidade).toLowerCase().includes(S.q.toLowerCase())).sort((a,b)=>b.upd-a.upd);
   return impCard()+`<div class="hero"><b>Olá! Vamos fazer o checklist?</b><p>${ab} chamado(s) · ${ok} concluído(s) · tudo é salvo automaticamente</p></div><div class="row" style="margin-bottom:12px"><input style="flex:1;min-width:160px" placeholder="🔎 Buscar chamado, unidade, fornecedor…" value="${esc(S.q)}" onchange="S.q=this.value;render()">${isF()?'':`<button class="lar" onclick="go('new')">＋ Novo chamado</button><button class="sec" onclick="document.getElementById('xf').click()">📥 Importar planilha</button><input id="xf" type="file" accept=".xlsx,.xlsm,.xls" hidden onchange="impPlan(this)">`}</div>`+
-  (l.length?l.map(c=>`<div class="card click" onclick="abrir('${c.id}')">${atzBox(c)}<div class="row"><b>#${esc(c.num)} · ${esc(c.unidade)}</b><span class="tag">${esc(c.tipo)}</span>${chip(c)}<span class="sp"></span><b style="color:var(--az)">${pct(c)}%</b></div>
+  (l.length?l.map(c=>`<div class="card click" onclick="abrir('${c.id}')">${atzBox(c)}<div class="row"><b>#${esc(c.num)} · ${esc(c.unidade)}</b><span class="tag">${esc(c.tipo)}</span>${chip(c)}<span class="sp"></span><b style="color:var(--az)">${pctTxt(c)}</b></div>
    <div class="mut">${esc(c.fornecedor)} · ${esc(c.cidade)}/${esc(c.uf)} · agendado p/ ${dm(c.agenda||c.data)}${c.insp?' · inauguração '+dm(c.insp):''} · registrado em ${dm(c.data)} · atualizado ${fmt(c.upd)}</div><div class="bar"><i style="width:${pct(c)}%"></i></div></div>`).join(''):
   `<div class="card mut" style="text-align:center;padding:30px">Nenhum chamado ainda. Clique em <b>＋ Novo chamado</b> para começar.</div>`)}
 
@@ -557,7 +557,7 @@ const chip=c=>{if(pct(c)>=100)return'<span class="st st-done">Concluído</span>'
 function rowD(c,al){const u=c.hist[0],mt=al&&alerta(c);return `<div class="card click" onclick="abrir('${c.id}')">${atzBox(c)}<div class="row"><b>#${esc(c.num)} · ${esc(c.unidade)}</b><span class="tag">${esc(c.tipo)}</span><span class="sp"></span>${chip(c)}</div>
  <div class="mut">${esc(c.fornecedor)} · ${esc(c.cidade)}/${esc(c.uf)} · ${c.infra?'infra '+dm(c.infra):'sem data de infra'}${c.insp?' · inauguração '+dm(c.insp)+' '+dbadge(c):''}${c.sla?' · SLA: '+esc(c.sla):''}${c.analistaNome||c.analista?' · 👤 '+esc(c.analistaNome||c.analista):''}</div>
  ${mt?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${mt.map(a=>`<span class="st ${a.r<3?'st-late':'st-pausa'}">${esc(a.t)}</span>`).join('')}</div>`:''}
- <div class="row" style="margin-top:6px"><div class="bar sp" style="margin:0"><i style="width:${c.pct}%"></i></div><b style="color:var(--az)">${c.pct}%</b></div>
+ <div class="row" style="margin-top:6px"><div class="bar sp" style="margin:0"><i style="width:${c.pct}%"></i></div><b style="color:var(--az)">${pctTxt(c)}</b></div>
  ${u?`<div class="mut" style="margin-top:6px">⏱ ${ago(u.ts)} · ${esc(u.quem)}: ${esc(u.txt)}</div>`:''}</div>`}
 const sec=(t,l,v,al)=>`<h2 class="g">${t} (${l.length})</h2>`+(l.length?l.map(c=>rowD(c,al)).join(''):`<div class="card mut">${v}</div>`);
 function fl(){const f=S.f,q=nrm(f.q);return S.list.filter(c=>(!f.forn||c.fornecedor===f.forn)&&(!f.num||String(c.num).includes(f.num.trim()))&&(!f.fil||nrm(c.unidade).includes(nrm(f.fil)))&&(!f.ana||(c.analistaNome||c.analista||'')===f.ana)&&
@@ -575,7 +575,8 @@ function vDash(){const f=S.f,op=(l,v)=>`<option value="${esc(v)}" ${f[l]===v?'se
   <div id="dres">${dashBody()}</div>`}
 /* ---------- Classificação do painel (Status da planilha + SLA + datas) ---------- */
 const nPl=c=>nrm(c.statusPlan||'');
-const fechado=c=>pct(c)>=100;                       // concluído no sistema (checklist 100%)
+const pctTxt=c=>(pct(c)<100&&nPl(c).includes('concluid'))?'✔':pct(c)+'%';
+const fechado=c=>pct(c)>=100||nPl(c).includes('concluid');   // concluído: checklist 100% OU status Concluído da planilha
 const oculto=c=>!fechado(c)&&EXC.some(x=>nPl(c).includes(x));   // status da planilha que não aparece no painel
 const isExec=c=>nPl(c).includes('em atendimento');
 const isAg=c=>nPl(c).startsWith('agendado');
@@ -598,7 +599,7 @@ function dashBody(){const L=fl().filter(c=>!oculto(c)),h=hoje(),ab=L.filter(c=>!
   +sec('📅 Agendados para hoje',agHoje,'Nada agendado com infra para hoje.')
   +sec('🗓 Próximos agendamentos',prox,'Sem outros agendamentos.')
   +sec('📋 Demais em aberto (pendências e outros status)',outros,'Nenhum.')
-  +sec('✅ Concluído',conc,'Nenhum chamado concluído no sistema ainda.')
+  +`<h2 class="g">✅ Concluído (${conc.length})</h2>`+(conc.length?conc.slice(0,10).map(c=>rowD(c,false)).join('')+(conc.length>10?`<div class="card mut" style="text-align:center">Mostrando os 10 mais recentes de ${conc.length}. Veja todos na aba <b>Chamados</b> (busque pelo status ou pelo nº).</div>`:''):'<div class="card mut">Nenhum chamado concluído ainda.</div>')
   +`<h2 class="g">⚡ Atividade recente</h2><div class="card"><div class="tl">${feed.map(x=>`<div><b>#${esc(x.num)} · ${esc(x.un)}</b> — ${esc(x.txt)}<br><small>${esc(x.quem)} · ${ago(x.ts)}</small></div>`).join('')||'<span class="mut">Sem atividade.</span>'}</div></div>`}
 // atualização automática: lista, sino e painel (sem recriar os filtros, para não perder o que está sendo digitado)
 setInterval(async()=>{if(!S.user||document.hidden)return;try{await carregaLista();booksPend(false);updBell();const d=document.getElementById('dres');if(S.view==='dash'&&d)d.innerHTML=dashBody()}catch(e){}},8000);
